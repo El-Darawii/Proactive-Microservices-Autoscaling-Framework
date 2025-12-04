@@ -1,0 +1,363 @@
+═══════════════════════════════════════════════════════════════════════════════
+                    generate_load.py - QUICK START GUIDE
+═══════════════════════════════════════════════════════════════════════════════
+
+WHAT IS generate_load.py?
+───────────────────────────────────────────────────────────────────────────────
+A standalone Python load generator that distributes traffic across ALL 9 
+microservices simultaneously with random weighted distribution. Unlike Locust, 
+it's simpler, faster, and perfect for continuous load testing.
+
+KEY FEATURES:
+  ✓ Distributes load to ALL services simultaneously
+  ✓ Random weighted distribution (realistic traffic patterns)
+  ✓ 50 concurrent virtual users by default
+  ✓ Runs indefinitely until Ctrl+C
+  ✓ Real-time statistics dashboard
+  ✓ Shows which services receive which load
+  ✓ No web server dependencies
+
+═══════════════════════════════════════════════════════════════════════════════
+QUICK START
+═══════════════════════════════════════════════════════════════════════════════
+
+STEP 1: Ensure Docker services are running
+  $ docker-compose up -d
+
+STEP 2: Check frontend is accessible
+  $ curl http://localhost:3000/
+
+STEP 3: Run the load generator
+  $ python generate_load.py
+
+STEP 4: Let it run (press Ctrl+C to stop)
+  - Will run indefinitely
+  - Prints statistics every 10 seconds
+  - Shows which services get traffic
+
+═══════════════════════════════════════════════════════════════════════════════
+WHAT SERVICES GET LOADED?
+═══════════════════════════════════════════════════════════════════════════════
+
+All 9 backend services receive traffic simultaneously:
+
+  Service Name          % of Load    What It Does
+  ─────────────────────────────────────────────────────
+  frontend              17.7%        Homepage, navigation, pages
+  product_catalog       16.3%        Browse products
+  cart                  17.0%        Shopping cart operations
+  checkout               9.9%        Complete purchases
+  recommendations        8.5%        Product recommendations
+  ads                    7.1%        Targeted advertising
+  currency               5.7%        Currency conversion
+  shipping               5.0%        Shipping information
+  quote                  4.3%        Business quotes
+
+═══════════════════════════════════════════════════════════════════════════════
+CUSTOMIZATION
+═══════════════════════════════════════════════════════════════════════════════
+
+Edit the top of generate_load.py to change behavior:
+
+  NUM_WORKERS = 50
+    → Number of concurrent simulated users
+    → Default: 50 (light load)
+    → Recommended: 50-200
+    → Use: 10 for light, 500+ for stress test
+
+  DELAY_BETWEEN_REQUESTS = 0.3
+    → Seconds between requests (randomized)
+    → Default: 0.3s (5-10 requests per second per worker)
+    → Lower: faster load (more req/s)
+    → Higher: slower load (fewer req/s)
+    → Typical: 0.1 - 1.0
+
+  SERVICE_WEIGHTS = { ... }
+    → Control load distribution between services
+    → Higher number = more traffic to that service
+    → Default: frontend=25, product=23, cart=24, etc.
+    → Example: Change frontend from 25 to 50 for 2x traffic
+
+═══════════════════════════════════════════════════════════════════════════════
+MONITORING LOAD IN REAL-TIME
+═══════════════════════════════════════════════════════════════════════════════
+
+The load generator prints statistics every 10 seconds:
+
+  $ python generate_load.py
+
+Output shows:
+  • Total Requests: How many requests sent so far
+  • RPS: Requests per second (50-100 typical for 50 workers)
+  • Success Rate: % of requests that succeeded (>95% is good)
+  • Service Load Distribution: Bar chart showing traffic per service
+
+═══════════════════════════════════════════════════════════════════════════════
+LOAD SCENARIOS
+═══════════════════════════════════════════════════════════════════════════════
+
+Light Load (for development/testing):
+  NUM_WORKERS = 10
+  DELAY_BETWEEN_REQUESTS = 0.5
+  → ~10-15 requests/second
+
+Normal Load (for realistic testing):
+  NUM_WORKERS = 50
+  DELAY_BETWEEN_REQUESTS = 0.3
+  → ~50-100 requests/second (DEFAULT)
+
+Heavy Load (for stress testing):
+  NUM_WORKERS = 200
+  DELAY_BETWEEN_REQUESTS = 0.1
+  → ~200-500 requests/second
+
+Maximum Load (for maximum stress):
+  NUM_WORKERS = 500
+  DELAY_BETWEEN_REQUESTS = 0.05
+  → ~1000+ requests/second
+
+═══════════════════════════════════════════════════════════════════════════════
+COMPLETE WORKFLOW
+═══════════════════════════════════════════════════════════════════════════════
+
+Terminal 1 - Start services:
+  $ docker-compose up -d
+  $ sleep 30  # Wait for services to start
+
+Terminal 2 - Run load generator:
+  $ cd /home/darawi/Projects/opentelemetry-demo
+  $ python generate_load.py
+
+Terminal 3 - Monitor metrics (while generator runs):
+  $ watch -n 5 'curl -s http://localhost:9090/api/v1/query?query=request_count'
+
+Browser 1 - Prometheus:
+  http://localhost:9090/
+
+Browser 2 - Grafana:
+  http://localhost:3000/
+
+Browser 3 - Jaeger:
+  http://localhost:16686/
+
+To stop:
+  Press Ctrl+C in Terminal 2
+
+═══════════════════════════════════════════════════════════════════════════════
+EXPECTED OUTPUT
+═══════════════════════════════════════════════════════════════════════════════
+
+When you run "python generate_load.py", you should see:
+
+  ╔══════════════════════════════════════════════════════════════════════════╗
+  ║        ADVANCED MULTI-SERVICE LOAD GENERATOR                            ║
+  ║     Distributes Load Across ALL Services Simultaneously                  ║
+  ╚══════════════════════════════════════════════════════════════════════════╝
+
+  Configuration:
+    Concurrent Workers: 50
+    Frontend Target: http://localhost:3000
+    Request Delay: 0.3s
+    Execution: INDEFINITE (press Ctrl+C to stop)
+
+  Service Weights (load distribution):
+    frontend           ▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  17.7%
+    product_catalog    ▓▓▓▓▓▓▓▓░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  16.3%
+    cart               ▓▓▓▓▓▓▓▓░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  17.0%
+    checkout           ▓▓▓▓░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  9.9%
+    recommendations    ▓▓▓░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  8.5%
+    ads                ▓▓░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  7.1%
+    currency           ▓▓░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  5.7%
+    shipping           ▓░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  5.0%
+    quote              ▓░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  4.3%
+
+  ✓ Frontend is accessible
+
+  Starting load generation in 3 seconds...
+
+  Spawning 50 concurrent workers...
+  Status: RUNNING
+  Press Ctrl+C to stop
+
+  [Stats print every 10 seconds]
+
+═══════════════════════════════════════════════════════════════════════════════
+STATISTICS DASHBOARD (prints every 10 seconds)
+═══════════════════════════════════════════════════════════════════════════════
+
+Example:
+
+  ════════════════════════════════════════════════════════════════════════════
+  2024-11-25 14:30:45
+  ════════════════════════════════════════════════════════════════════════════
+  Total Requests: 12,340 (20.5 req/s)
+  Successful: 12,100 (98.1%)
+  Errors: 240
+  Duration: 601.5s
+
+  Service Load Distribution:
+    frontend           ███████████████████████  2,150 (17.4% | expected 17.7%)
+    product_catalog    ███████████████████████  2,010 (16.3% | expected 16.3%)
+    cart               ███████████████████████  2,100 (17.0% | expected 17.0%)
+    checkout           ██████████              1,220 (9.9% | expected  9.9%)
+    recommendations    █████████               1,050 (8.5% | expected  8.5%)
+    ads                ███████                  880 (7.1% | expected  7.1%)
+    currency           ███████                  700 (5.7% | expected  5.7%)
+    shipping           ██████                   620 (5.0% | expected  5.0%)
+    quote              █████                    530 (4.3% | expected  4.3%)
+  ════════════════════════════════════════════════════════════════════════════
+
+What this means:
+  • Total Requests: 12,340 requests have been sent
+  • 20.5 req/s: Currently generating ~20 requests per second
+  • 98.1% success: Very good - most requests succeeded
+  • 240 errors: Failed requests (timeouts, connection errors)
+  • Service Distribution: Each service got approximately its expected %
+    (±5% variance is normal due to randomization)
+
+═══════════════════════════════════════════════════════════════════════════════
+VERIFICATION - ENSURE ALL SERVICES GET LOAD
+═══════════════════════════════════════════════════════════════════════════════
+
+After running for 5+ minutes, check:
+
+✓ Check Prometheus
+  URL: http://localhost:9090/
+  Query: "request_count"
+  Expected: All 9 services should show >0
+
+✓ Check Grafana
+  URL: http://localhost:3000/
+  Look for: Service metrics from all services
+
+✓ Check Jaeger
+  URL: http://localhost:16686/
+  Look for: Traces from all services
+
+✓ Check CLI output
+  Every 10 seconds shows:
+  - frontend gets requests
+  - product_catalog gets requests
+  - cart gets requests
+  - checkout gets requests
+  - recommendations gets requests
+  - ads gets requests
+  - currency gets requests
+  - shipping gets requests
+  - quote gets requests
+
+If ANY service shows 0%, that's a bug - file an issue!
+
+═══════════════════════════════════════════════════════════════════════════════
+TROUBLESHOOTING
+═══════════════════════════════════════════════════════════════════════════════
+
+Problem: "Cannot connect to frontend"
+Solution:
+  1. Check if frontend is running: docker-compose ps frontend
+  2. Check if listening on 3000: netstat -an | grep 3000
+  3. Try: curl http://localhost:3000/
+
+Problem: High error rate (>10%)
+Solution:
+  1. Reduce load: Change NUM_WORKERS = 10
+  2. Increase delay: Change DELAY_BETWEEN_REQUESTS = 1.0
+  3. Check service logs: docker-compose logs checkout
+
+Problem: Generator exits/crashes
+Solution:
+  1. Check Python version: python --version (need 3.7+)
+  2. Check dependencies: pip install requests
+  3. Check permissions: chmod +x generate_load.py
+
+Problem: Some services show 0% traffic
+Solution:
+  1. Wait longer - may need 5+ minutes
+  2. Check if service is running: docker-compose ps
+  3. Check service endpoint: curl http://localhost:3000/api/quote
+
+═══════════════════════════════════════════════════════════════════════════════
+PROS vs CONS vs LOCUST
+═══════════════════════════════════════════════════════════════════════════════
+
+generate_load.py:
+  PROS:
+    • Simple - just Python, no dependencies
+    • Faster - thread-based, can handle 1000+ req/s
+    • Standalone - no web UI needed
+    • Easy to customize - edit Python file
+  CONS:
+    • No web UI - can't pause/resume on the fly
+    • Less advanced - no async/coroutines
+
+locustfile.py:
+  PROS:
+    • Web UI - pause/resume, adjust users on the fly
+    • More advanced - coroutine-based
+    • Industry standard for load testing
+  CONS:
+    • More complex setup
+    • Requires Locust framework
+    • Slower for very high loads
+
+Use generate_load.py if: You want simple, fast, continuous load
+Use locustfile.py if: You want interactive control and fine-tuning
+
+═══════════════════════════════════════════════════════════════════════════════
+ADVANCED TWEAKING
+═══════════════════════════════════════════════════════════════════════════════
+
+Increase load to specific service (e.g., product catalog):
+
+  Before:
+    SERVICE_WEIGHTS = {
+        "product_catalog": 23,  # 16% of traffic
+        ...
+    }
+
+  After:
+    SERVICE_WEIGHTS = {
+        "product_catalog": 50,  # 35% of traffic now
+        ...
+    }
+
+Add custom logic for a service:
+
+  In user_session function, find the service's elif block and modify:
+
+    elif service == "checkout":
+        # Add your custom logic here
+        # Call specific endpoints, add delays, etc.
+        ...
+
+Change request delay pattern:
+
+  Default:
+    time.sleep(random.uniform(
+        DELAY_BETWEEN_REQUESTS * 0.5,
+        DELAY_BETWEEN_REQUESTS * 2
+    ))
+
+  More realistic (longer):
+    time.sleep(random.uniform(
+        DELAY_BETWEEN_REQUESTS * 0.8,
+        DELAY_BETWEEN_REQUESTS * 3
+    ))
+
+═══════════════════════════════════════════════════════════════════════════════
+THAT'S IT!
+═══════════════════════════════════════════════════════════════════════════════
+
+Start generating load:
+  $ python generate_load.py
+
+Monitor metrics:
+  Browser: http://localhost:9090/ (Prometheus)
+           http://localhost:3000/ (Grafana)
+           http://localhost:16686/ (Jaeger)
+
+Stop:
+  Ctrl+C
+
+For more details, see: GENERATE_LOAD_IMPROVEMENTS.md
+═══════════════════════════════════════════════════════════════════════════════

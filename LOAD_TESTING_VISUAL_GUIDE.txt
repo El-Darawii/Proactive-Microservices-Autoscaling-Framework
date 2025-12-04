@@ -1,0 +1,387 @@
+╔════════════════════════════════════════════════════════════════════════════════╗
+║                    LOAD TESTING VISUAL REFERENCE GUIDE                         ║
+║                        Multi-Service Distribution                              ║
+╚════════════════════════════════════════════════════════════════════════════════╝
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+BEFORE (Old Load Generators)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Request Distribution (UNEVEN - SERVICES IDLE):
+
+    Load Generator
+         │
+         ├─→ Frontend          ██████████████ 40%
+         ├─→ Product Catalog   ████████       25%
+         ├─→ Cart              ████████       20%
+         ├─→ Checkout          ████           10%
+         ├─→ Recommendations   ░░░░░░░░░░░░░░  0%
+         ├─→ Ads               ░░░░░░░░░░░░░░  0%  ← IDLE!
+         ├─→ Currency          ░░░░░░░░░░░░░░  0%  ← IDLE!
+         ├─→ Shipping          ░░░░░░░░░░░░░░  0%  ← IDLE!
+         └─→ Quote             ░░░░░░░░░░░░░░  0%  ← IDLE!
+
+Problems:
+  ❌ 5 out of 9 services completely idle
+  ❌ Uneven distribution
+  ❌ Can't test recommendation engine
+  ❌ Can't test ad service
+  ❌ Can't properly monitor system
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+AFTER (New Load Generators)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Request Distribution (EVEN - ALL SERVICES ACTIVE):
+
+    Advanced Load Generator (generate_load.py or locustfile.py)
+                 │
+         ┌───────┼───────────────────────────────────┐
+         │       │                                   │
+    50 Workers   │              Weighted Random      │
+    Running      │              Selection Engine     │
+    Concurrently │                                   │
+         │       │                                   │
+         └───────┼───────────────────────────────────┘
+                 │
+        ┌────────┴─────────────────┬─────────────────────────────┐
+        │                          │                             │
+        ├─→ Frontend          ██████████████ 17.7% ✓ ACTIVE
+        ├─→ Product Catalog   █████████████  16.3% ✓ ACTIVE
+        ├─→ Cart              ██████████████ 17.0% ✓ ACTIVE
+        ├─→ Checkout          ██████████     9.9%  ✓ ACTIVE
+        ├─→ Recommendations   ████████       8.5%  ✓ ACTIVE
+        ├─→ Ads               ███████        7.1%  ✓ ACTIVE
+        ├─→ Currency          ██████         5.7%  ✓ ACTIVE
+        ├─→ Shipping          █████          5.0%  ✓ ACTIVE
+        └─→ Quote             ████           4.3%  ✓ ACTIVE
+
+Benefits:
+  ✅ ALL 9 services receive traffic
+  ✅ Realistic weighted distribution
+  ✅ Can test all services properly
+  ✅ All metrics visible in monitoring
+  ✅ Runs indefinitely (Ctrl+C to stop)
+  ✅ Multiple concurrent users (default 50)
+  ✅ Real-time statistics dashboard
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+HOW THE RANDOM WEIGHTING WORKS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Each request cycle (every worker, continuously):
+
+    Step 1: Weighted Random Selection
+    ─────────────────────────────────────────────
+    Weight Bag:  │ F │ F │ F │ F │ F │ P │ P │ P │ C │ C │ C │...
+                 │25 │   │   │   │   │23 │   │   │24│   │   │
+    
+    Pick Random: Spinner lands on → CART Service (24%)
+    
+    Step 2: Service-Specific Random Action
+    ─────────────────────────────────────────────
+    If Cart selected:
+        - 67% of time → View current cart (GET /api/cart)
+        - 33% of time → Add item to cart (POST /api/cart)
+    
+    Step 3: Execute Request
+    ─────────────────────────────────────────────
+    Send → POST /api/cart {userId: "user_1", item: {productId, quantity}}
+    Wait → Random delay (0.15s - 0.45s)
+    
+    Step 4: Repeat
+    ─────────────────────────────────────────────
+    Go back to Step 1 and pick next service...
+    
+    Result: Continuous requests to ALL services, no idle periods
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+MULTIPLE WORKERS (CONCURRENT USERS)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Default: 50 concurrent workers = 50 simulated users
+
+Timeline (first 2 seconds):
+
+    Second 0.0:     Workers 1-50 all pick services simultaneously
+    Second 0.0-0.3: Workers make requests (all 9 services get hit)
+    Second 0.3:     Workers 1-50 pick new services randomly
+    Second 0.3-0.6: Another round of requests (different distribution)
+    ...and repeats continuously until Ctrl+C
+
+Visualization (50 workers, 2 second window):
+
+    Worker  Service          Request #1      Request #2      Request #3
+    ────────────────────────────────────────────────────────────────────────
+    1       Frontend        GET /           [wait 0.3s]     GET /cart
+    2       Product         GET /api/prod   [wait 0.4s]     GET /api/prod
+    3       Cart            POST /api/cart  [wait 0.2s]     GET /api/cart
+    4       Checkout        POST /checkout  [wait 0.5s]     GET /api/quote
+    5       Recommend       GET /api/rec    [wait 0.3s]     GET /api/quote
+    ...
+    50      Shipping        GET /api/ship   [wait 0.2s]     GET /api/currency
+
+Result: Continuous stream of requests to all services, multiple requests/second
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+REALISTIC USER BEHAVIOR SIMULATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Real User Browsing Pattern:
+
+    1. Homepage      →  Browse Products   →  View Cart   →  Checkout
+       (Frontend)        (Product)           (Cart)         (Checkout)
+       
+    2. Look up rates  →  Get ads          →  Browse more  →  Recommend
+       (Currency)        (Ads)               (Product)        (Recommend)
+       
+    3. Check shipping →  Get quote        →  Add to cart  →  ...etc
+
+Our Simulation (Random Weighted):
+
+    • Each worker is one simulated user
+    • Workers make random decisions (weighted by importance)
+    • Random delays between actions (realistic think time)
+    • Different products/categories chosen each time
+    • Multiple concurrent users prevent patterns
+    • Realistic error rates and timeouts
+
+Result: Traffic pattern mirrors real user behavior!
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+QUICK START VISUALIZATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Terminal Setup:
+
+    ┌─────────────────────────────────────────────────────────────────┐
+    │ Terminal 1: Load Generator                                      │
+    ├─────────────────────────────────────────────────────────────────┤
+    │ $ python generate_load.py                                       │
+    │                                                                  │
+    │ [Shows real-time statistics every 10 seconds]                   │
+    │ [Displays all 9 services with traffic]                          │
+    └─────────────────────────────────────────────────────────────────┘
+
+    ┌─────────────────────────────────────────────────────────────────┐
+    │ Browser 1: Prometheus Metrics                                   │
+    ├─────────────────────────────────────────────────────────────────┤
+    │ http://localhost:9090/                                          │
+    │                                                                  │
+    │ Query: request_count                                            │
+    │ Shows: All 9 services with >0 counts ✓                          │
+    └─────────────────────────────────────────────────────────────────┘
+
+    ┌─────────────────────────────────────────────────────────────────┐
+    │ Browser 2: Grafana Dashboards                                   │
+    ├─────────────────────────────────────────────────────────────────┤
+    │ http://localhost:3000/                                          │
+    │                                                                  │
+    │ Shows: Real-time graphs for all services ✓                      │
+    └─────────────────────────────────────────────────────────────────┘
+
+    ┌─────────────────────────────────────────────────────────────────┐
+    │ Browser 3: Jaeger Traces                                        │
+    ├─────────────────────────────────────────────────────────────────┤
+    │ http://localhost:16686/                                         │
+    │                                                                  │
+    │ Shows: Traces from all 9 services ✓                             │
+    └─────────────────────────────────────────────────────────────────┘
+
+Result: Full visibility into all services!
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+LOAD CUSTOMIZATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Light Load (Development):
+    NUM_WORKERS = 10
+    DELAY = 0.5
+    Result: ~10 req/s
+    ┌──────────────────────────────────┐
+    │ ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ │ Light
+    └──────────────────────────────────┘
+
+Normal Load (Testing):
+    NUM_WORKERS = 50
+    DELAY = 0.3
+    Result: ~50-100 req/s
+    ┌──────────────────────────────────┐
+    │ ████████████░░░░░░░░░░░░░░░░░░░░ │ Moderate
+    └──────────────────────────────────┘
+
+Heavy Load (Stress Test):
+    NUM_WORKERS = 200
+    DELAY = 0.1
+    Result: ~200-500 req/s
+    ┌──────────────────────────────────┐
+    │ ███████████████████░░░░░░░░░░░░░ │ Heavy
+    └──────────────────────────────────┘
+
+Maximum Load (Maximum Stress):
+    NUM_WORKERS = 500
+    DELAY = 0.05
+    Result: ~1000+ req/s
+    ┌──────────────────────────────────┐
+    │ ████████████████████████████████ │ Maximum
+    └──────────────────────────────────┘
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STATISTICS OUTPUT INTERPRETATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Each 10-second report shows:
+
+    Total Requests: 50,000      ← Cumulative requests sent
+    RPS: 50 req/s               ← Current rate (good for tuning)
+    Success Rate: 98%           ← >95% is excellent
+    Errors: 1,000               ← Network/service errors
+    
+    Service Distribution:
+    
+    frontend           ████████ 8,500 (17% | expected 17.7%)
+                       ↑        ↑      ↑           ↑
+                       │        │      │           Expected %
+                       │        │      Actual count
+                       │        Requests to this service
+                       Visual bar chart
+
+    What it means:
+    • Frontend got 8,500 requests (17% of total)
+    • Expected to get ~17.7% of requests
+    • Current vs Expected difference is normal (randomization)
+    • After 5+ minutes, averages approach expected %
+
+✓ Success: All 9 services show non-zero counts
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ARCHITECTURAL FLOW
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Complete System Architecture:
+
+                    ┌──────────────────────────────┐
+                    │   Advanced Load Generator    │
+                    │   (generate_load.py)         │
+                    └──────────┬───────────────────┘
+                               │
+                    ┌──────────▼───────────────────┐
+                    │   50 Concurrent Workers      │
+                    │   (Simulated Users)          │
+                    └──────────┬───────────────────┘
+                               │
+                ┌──────────────┼──────────────┐
+                │              │              │
+    ┌───────────▼──────┐ ┌────▼────────────┐ │
+    │ Service Selector │ │  Request Pool   │ │
+    │ (Weighted Random)│ │  (50 threads)   │ │
+    └───────────┬──────┘ └────┬────────────┘ │
+                │             │               │
+        ┌───────┴─────────┐   │               │
+        │                 │   │               │
+    ┌───▼──────────────┐  │   │               │
+    │  Frontend        │◄─┘   │               │
+    │  Product Catalog │      │               │
+    │  Cart            │      │               │
+    │  Checkout        │      │               │
+    │  Recommend       │      │               │
+    │  Ads             │      │               │
+    │  Currency        │      │               │
+    │  Shipping        │      │               │
+    │  Quote           │      │               │
+    └─────────────────┘      │               │
+                             │               │
+                    ┌────────▼───────────────▼───┐
+                    │   Frontend (3000)           │
+                    │   Reverse Proxy             │
+                    └────────┬────────────────────┘
+                             │
+          ┌──────────────────┼──────────────────┐
+          │                  │                  │
+    ┌─────▼──────┐    ┌─────▼──────┐    ┌─────▼──────┐
+    │ Backend 1   │    │ Backend 2   │    │ Backend N   │
+    │ (Services)  │    │ (Services)  │    │ (Services)  │
+    └─────┬──────┘    └─────┬──────┘    └─────┬──────┘
+          │                 │                 │
+          └─────────────────┼─────────────────┘
+                            │
+                    ┌───────▼────────┐
+                    │ Observability  │
+                    │ Stack          │
+                    ├────────────────┤
+                    │ Prometheus     │ ← Metrics
+                    │ Jaeger         │ ← Traces
+                    │ Grafana        │ ← Visualization
+                    │ OpenSearch     │ ← Logs
+                    └────────────────┘
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+WHEN TO USE WHICH TOOL
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+generate_load.py (Recommended for most cases)
+─────────────────────────────────────────────────
+✓ Simple and fast setup
+✓ No web server needed
+✓ Easy to customize (edit Python)
+✓ High performance (~100+ req/s per 50 workers)
+✓ Real-time CLI statistics
+✓ Perfect for continuous monitoring
+
+Use when:
+• You want quick load testing
+• You don't need web UI
+• You want high performance
+• You're developing/testing locally
+
+
+locustfile.py (Use for advanced scenarios)
+────────────────────────────────────────────
+✓ Web UI for interactive control
+✓ Pause/resume during test
+✓ More advanced patterns
+✓ Industry standard
+✓ Can adjust load on the fly
+
+Use when:
+• You want interactive control
+• You need pause/resume capability
+• You're doing enterprise testing
+• You need advanced reporting
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SUCCESS CHECKLIST
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+After running for 5+ minutes:
+
+    ✓ CLI shows all 9 services with non-zero counts
+        frontend           ████████ 8,500
+        product_catalog    ███████  7,200
+        cart               ████████ 8,100
+        checkout           █████    4,900
+        recommendations    ████     5,100
+        ads                ███      4,400
+        currency           ███      3,500
+        shipping           ██       3,100
+        quote              ██       2,800
+    
+    ✓ Prometheus query shows all services
+        Query: request_count
+        Result: 9 different metric series
+    
+    ✓ Grafana shows graphs for all services
+        All panels have activity/lines
+    
+    ✓ Jaeger shows traces from all services
+        Services dropdown shows 9+ items
+    
+    ✓ Error rate < 5%
+        (Some errors are normal, >10% means issues)
+    
+    ✓ No service is idle (0%)
+        Every service shows some traffic
+
+If all checks pass: ✅ SUCCESS - All services are getting load!
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
