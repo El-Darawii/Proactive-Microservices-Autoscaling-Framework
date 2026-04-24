@@ -3,7 +3,6 @@ __pycache__/
 *.pyc
 *.pyo
 *.pyd
-.Python
 *.egg-info/
 
 # Virtual environments
@@ -24,15 +23,9 @@ Thumbs.db
 
 # Logs
 *.log
-overnight_log.txt
 
 # Temp
 _tmp_*.py
-mock_academic_analysis.py
-analyze_constant_test.py
-analyze_db_bottleneck.py
-analyze_run999.py
-run_custom_test.py
 
-# Old investigation logs (archived)
-old_AI_analysis_logs/
+# Docker volumes / local data
+microservices-demo/deploy/docker-compose/data/

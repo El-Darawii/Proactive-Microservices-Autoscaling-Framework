@@ -2,7 +2,7 @@ import json
 from collections import defaultdict
 import statistics
 
-file_path = "kafka-structured/experiments/results/diag_reactive_step_run2001.jsonl"
+file_path = "experiments/results/diag_reactive_step_run2001.jsonl"
 
 data_by_svc = defaultdict(lambda: defaultdict(list))
 
@@ -46,3 +46,4 @@ print("Load Pattern Context:")
 print("- Step bursts hitting at specific intervals")
 print("- When load spikes, CPU and p95 spike, triggering HPA to add replicas.")
 print("="*60)
+

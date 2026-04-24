@@ -3,7 +3,7 @@ from pathlib import Path
 
 MONITORED_SERVICES = ['front-end', 'carts', 'orders', 'catalogue', 'user', 'payment', 'shipping']
 
-RESULTS_DIR = Path('kafka-structured/experiments/results')
+RESULTS_DIR = Path('experiments/results')
 pro_file = RESULTS_DIR / 'diag_proactive_step_run2001.jsonl'
 rea_file = RESULTS_DIR / 'diag_reactive_step_run2001.jsonl'
 
@@ -49,3 +49,4 @@ pro_total = len(pro_load) * len(MONITORED_SERVICES)
 rea_total = len(rea_load) * len(MONITORED_SERVICES)
 
 print(f"\n  TOTAL:  Proactive {pro_total_viol}/{pro_total} ({pro_total_viol/pro_total*100:.1f}%)  vs  Reactive {rea_total_viol}/{rea_total} ({rea_total_viol/rea_total*100:.1f}%)")
+

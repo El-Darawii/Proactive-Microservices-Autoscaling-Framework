@@ -15,7 +15,7 @@ except ImportError:
     subprocess.run(["python", "-m", "pip", "install", "scipy"], check=True)
     from scipy import stats
 
-RESULTS_DIR = Path("kafka-structured/experiments/results")
+RESULTS_DIR = Path("experiments/results")
 MONITORED = ["front-end", "carts", "orders", "catalogue", "user", "payment", "shipping"]
 SLO = 35.68
 PATTERNS = ["constant", "step", "spike", "ramp"]
@@ -180,3 +180,4 @@ if all_pro_vr and all_rea_vr:
 print(f"\n{'=' * 120}")
 print("  Analysis complete.")
 print(f"{'=' * 120}\n")
+
